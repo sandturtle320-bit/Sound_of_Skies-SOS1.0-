@@ -1,0 +1,8 @@
+老師提供的課程素材（原創，可以直接使用或修改）：
+images/hero_stop.png  主角站立 4 格，每格 160×200
+images/hero_walk.png  主角走路 6 格，每格 160×200
+images/guard.png      關主 4 格，每格 160×200
+images/bg_1~3.png     背景 1280×720，三張可以左右接起來
+sounds/correct.wav    答對音效
+sounds/wrong.wav      答錯音效
+自己的素材請放在 assets/ 底下，並在報告書「素材與技術」寫出來源與授權。

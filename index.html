@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sound of Skies 聲之浮島｜用人聲闖關的音樂教學遊戲</title>
+<link rel="stylesheet" href="style.css">
+
+<!-- 引入順序很重要：
+     1. p5.min.js（p5.js 本體，一定要第一個）
+     2. p5.sound.min.js（聲音擴充，要放在 p5 後面）
+     3. 自己的程式：voice（音訊）→ ui（介面）→ game（核心）→ quiz（問答）
+        → 各場景 → sketch（p5 主程式，放最後） -->
+<script src="lib/p5.min.js"></script>
+<script src="lib/p5.sound.min.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/render3d.js"></script>
+<script src="js/platformer.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/level0.js"></script>
+<script src="js/level1.js"></script>
+<script src="js/level2.js"></script>
+<script src="js/level3.js"></script>
+<script src="js/analyzer.js"></script>
+<script src="js/freemode.js"></script>
+  <script src="js/rhythm.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/music.js"></script>
+  <script src="js/ariavoice.js"></script>
+  <script src="js/dialogvoice.js"></script>
+  <script src="js/sketch.js"></script>
+</head>
+<body>
+
+<!-- p5.js 畫布 -->
+<div id="stage"></div>
+
+<!-- 左上角：關卡名稱＋星光能量 -->
+<div id="hud" class="hidden">
+  <span id="hudTitle"></span>
+  <span id="hudEnergyLabel">星光能量</span>
+  <span id="hudEnergy"></span>
+</div>
+
+<!-- 右上角工具列：回浮島、鍵盤模式切換（Demo 防翻車）、⚙ 麥克風設定 -->
+<div id="toolbar">
+  <button id="btnHome" class="hidden">⌂ 浮島</button>
+  <button id="btnMode">⌨ 切換為鍵盤模式</button>
+  <button id="btnGear" title="麥克風設定">⚙</button>
+</div>
+
+<!-- 音符精靈（提示角色）：左下角，點一下給提示 -->
+<button id="btnSpirit" class="hidden">🧚 音符精靈</button>
+<div id="spiritBubble"></div>
+
+<!-- 開始畫面：一定要點按鈕才能開麥克風（瀏覽器規定） -->
+<div id="startScreen">
+  <div class="card">
+    <img src="assets/ui/logo.png" alt="Sound of Skies" class="logo">
+    <h1>聲之浮島</h1>
+    <p class="sub">唱歌像在喊救命？你的 SOS，我們收到了。</p>
+    <p>遊戲會用麥克風聽你的聲音：音量讓你飛行，音高點亮機關。<br>
+       音準會忽略八度，用自己舒服的音域唱就好。</p>
+    <button id="btnStartMic" class="big">🎤 開始（允許麥克風）</button>
+    <button id="btnOpenPanelFromStart">⚙ 先校準麥克風</button>
+    <button id="btnStartKeyboard">⌨ 沒有麥克風？用鍵盤模式開始</button>
+    <p id="startMsg"></p>
+    <p class="note">手機請橫放遊玩</p>
+  </div>
+</div>
+
+<!-- 對話框（劇本台詞） -->
+<div id="dialog" class="hidden">
+  <div id="dialogWho"></div>
+  <div id="dialogText"></div>
+  <button id="dialogNext">繼續 ▶</button>
+</div>
+
+<!-- 關主問答 -->
+<div id="quiz" class="hidden">
+  <div class="card quiz-card">
+    <div id="quizWho"></div>
+    <div id="quizCount"></div>
+    <div id="quizText"></div>
+    <div id="quizOptions"></div>
+    <div id="quizFeedback"></div>
+    <button id="quizHintBtn">🧚 問音符精靈</button>
+    <div id="quizHint" class="hidden">🧚 音符精靈：<span id="quizHintText"></span></div>
+  </div>
+</div>
+
+<!-- 通關面板 -->
+<div id="clearPanel" class="hidden">
+  <div class="card">
+    <h2 id="clearTitle"></h2>
+    <div id="clearStars"></div>
+    <p id="clearText"></p>
+    <button id="btnClearOk" class="big">回到浮島</button>
+  </div>
+</div>
+
+<!-- ⚙ 麥克風設定與校準面板 -->
+<div id="panel" class="hidden">
+  <div class="card">
+    <h2>⚙ 設定</h2>
+
+    <h3>🔊 聲音</h3>
+    <label class="opt"><input type="checkbox" id="optBgm"> 背景音樂</label>
+    <input type="range" id="bgmVol" min="0" max="1" step="0.05">
+    <label class="opt"><input type="checkbox" id="optBgmMic"> 麥克風模式時，關卡裡也放音樂</label>
+    <p class="note">🎧 只有戴耳機才打開：不然麥克風會聽到音樂，音高會判斷錯。（鍵盤模式一定會放）</p>
+    <label class="opt"><input type="checkbox" id="optBlip"> 對話的「嗶嗶聲」（每個角色聲音不一樣）</label>
+    <label class="opt"><input type="checkbox" id="optAria"> 鍵盤模式時，艾莉亞會替你唱出聲音</label>
+    <p class="note">按空白鍵她會唱「啊～」，↑↓ 改變音高、Shift 大聲、H 氣音。</p>
+
+    <h3>🎤 麥克風</h3>
+
+    <label>靈敏度（音量放大倍率）：<span id="gainValue"></span></label>
+    <input type="range" id="gainSlider" min="1" max="40" step="0.5">
+    <p class="note">聲音比較小的人，把靈敏度調高。</p>
+
+    <label>噪音門檻：<span id="gateValue"></span></label>
+    <input type="range" id="gateSlider" min="0" max="0.5" step="0.01">
+    <p class="note">低於門檻的聲音（環境底噪）會被忽略。安靜時音量條不要超過黑線。</p>
+
+    <div id="meter"><div id="meterFill"></div><div id="gateMark"></div></div>
+
+    <h3>5 秒快速校準</h3>
+    <p class="note">先安靜 2 秒，再用平常的音量發出「啊～」3 秒，會自動算出最適合的設定。</p>
+    <button id="btnCalibrate">▶ 開始校準</button>
+    <div id="calibTrack"><div id="calibBar"></div></div>
+    <p id="calibMsg"></p>
+
+    <button id="btnClosePanel" class="big">完成</button>
+  </div>
+</div>
+
+<!-- 鍵盤／觸控備援：畫面下方的觸控按鈕（鍵盤模式時才出現） -->
+<div id="touchBar">
+  <button id="touchDown">▼<br><small>低一點</small></button>
+  <button id="touchVoice">按住發聲</button>
+  <button id="touchUp">▲<br><small>高一點</small></button>
+  <button id="touchLoud">大聲<br><small>f</small></button>
+  <button id="touchHiss">嘶～<br><small>氣音</small></button>
+</div>
+
+<!-- 手機：左下角的移動按鈕（走路、跳） -->
+<div id="moveBar">
+  <button id="moveLeft">◀</button>
+  <button id="moveRight">▶</button>
+  <button id="moveJump">跳</button>
+</div>
+
+<!-- 鍵盤模式（電腦）：按鍵說明 -->
+<div id="kbHelp">
+  <b>空白鍵</b> 發聲　<b>↑↓</b> 音高<br>
+  <b>Shift</b> 大聲（f）　<b>H</b> 氣音「嘶～」<br>
+  快速點空白鍵 ＝ 喊「哈！」
+</div>
+
+<!-- 自由模式：選擇伴奏檔（隱藏，按遊戲裡的按鈕打開） -->
+<input type="file" id="freeFile" accept="audio/*" hidden>
+
+<div id="toast"></div>
+<div id="fade"></div>
+</body>
+</html>
